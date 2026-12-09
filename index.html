@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LEONIDA ISO — Isometric Open-World Action Sandbox</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
+    <!-- Floating Left-Half Touch Joystick Capture Zone (underneath HUD/buttons) -->
+    <div id="touch-joystick-zone" class="touch-joystick-zone" aria-hidden="true"></div>
+
+    <!-- Top-Left: District, Clock, Minimap -->
+    <div id="hud-top-left" class="hud-panel">
+      <div class="minimap-wrap" title="Click or press M to open State of Leonida Map">
+        <canvas id="minimap-canvas" width="164" height="164"></canvas>
+        <div class="minimap-compass">N</div>
+        <div class="minimap-map-hint">[M] MAP</div>
+      </div>
+      <div class="location-bar">
+        <span id="district-name">DOWNTOWN LEONIDA</span>
+        <span id="clock-display">14:20</span>
+      </div>
+    </div>
+
+    <!-- Top-Right: Time/Weather, Cash, Menu Toggle + Collapsible Utility Drawer, Vitals & Weapon -->
+    <div id="hud-top-right" class="hud-panel">
+      <div class="top-right-row">
+        <div class="top-right-compact-bar">
+          <div class="top-right-readouts">
+            <div id="weather-badge" class="weather-badge" title="Leonida Weather &amp; Time">
+              <span class="weather-time">15:01</span>
+              <span class="weather-cond">AFTERNOON · CLEAR</span>
+            </div>
+            <div id="cash-display">$2,500</div>
+          </div>
+          <button id="hud-menu-toggle" class="hud-menu-toggle" type="button" aria-expanded="false" aria-controls="hud-utility-drawer" title="Toggle HUD Utility Menu (Esc)">MENU</button>
+        </div>
+        <div id="hud-utility-drawer" class="hud-utility-drawer drawer-collapsed">
+          <div class="protagonist-cluster">
+            <button id="protagonist-btn" class="hud-pill-btn jason" title="Switch Protagonist (Tab)">JASON [TAB]</button>
+            <span id="karma-badge" class="karma-badge outlaw" title="Criminal Profile">OUTLAW</span>
+          </div>
+          <div class="hud-icon-btns">
+            <button id="story-btn" class="hud-btn hud-btn-story" title="GTA VI Story Campaign Log">STORY (18)</button>
+            <button id="btn-map" class="hud-btn hud-btn-map" title="State of Leonida Map (M)">MAP</button>
+            <button id="btn-shop" class="hud-btn hud-btn-shop" title="Ammu-Nation Gun Shop (B)">SHOP</button>
+            <button id="btn-radio" class="hud-btn hud-btn-radio" title="Cycle Radio Station (K)">VICE FM</button>
+            <button id="btn-voice" class="hud-btn hud-btn-voice active" title="Toggle Voiceover &amp; NPC Speech">VO</button>
+            <button id="btn-time" class="hud-btn" title="Skip Time of Day (T)">TIME</button>
+            <button id="btn-mute" class="hud-btn" title="Toggle Audio">AUDIO</button>
+            <button id="btn-studio" class="hud-btn" title="Open Animations, Rendering &amp; Maps Studio">STUDIO</button>
+            <button id="btn-title-screen" class="hud-btn" title="Return to Startup Screen">TITLE</button>
+            <button id="btn-help" class="hud-btn" title="Controls &amp; Missions (H)">?</button>
+          </div>
+        </div>
+      </div>
+      <div id="wanted-stars" class="wanted-stars" aria-label="Wanted level">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <div class="bars-wrap">
+        <div class="bar-row">
+          <span class="bar-label">HP</span>
+          <div class="bar-track"><div id="hp-fill" class="bar-fill hp-fill"></div></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">ARM</span>
+          <div class="bar-track"><div id="armor-fill" class="bar-fill armor-fill"></div></div>
+        </div>
+      </div>
+      <button id="weapon-hud-btn" class="weapon-hud" title="Open Weapon Wheel (Q or Tab)">
+        <div class="weapon-hud-top">
+          <span id="hud-weapon-sprite" class="weapon-sprite"></span>
+          <div class="weapon-hud-readout">
+            <span id="hud-weapon-ammo">12 / 60</span>
+            <div class="weapon-hud-meta">
+              <span class="weapon-hud-name" id="hud-weapon-name">9mm Pistol</span>
+              <span class="weapon-hint">[Q]</span>
+            </div>
+          </div>
+        </div>
+      </button>
+      <div id="hud-style-cluster" class="style-hud-cluster">
+        <div id="hud-combo-box" class="combo-box hidden" aria-live="polite">
+          <div class="combo-top-row">
+            <span id="hud-combo-count" class="combo-count">×2 COMBO</span>
+            <span id="hud-combo-tag" class="combo-tag">DIVE KILL!</span>
+          </div>
+          <div class="combo-bar-track">
+            <div id="hud-combo-bar" class="combo-bar-fill"></div>
+          </div>
+        </div>
+        <button id="hud-loco-pill" class="loco-pill" title="Trigger Loco Move (X) • Cycle Move (Z)">
+          <div class="loco-pill-top">
+            <span id="hud-loco-label" class="loco-label">[X] TORNADO 0%</span>
+            <span id="hud-rewind-pip" class="rewind-pip hidden" title="Auto-Rewind Saves">REW ×1</span>
+          </div>
+          <div class="loco-bar-track">
+            <div id="hud-loco-fill" class="loco-bar-fill"></div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Top-Center: Translucent Tactical Compass Strip -->
+    <div id="hud-compass" class="hud-compass" aria-hidden="true">
+      <div class="hud-compass-caret"></div>
+      <div id="hud-compass-track" class="hud-compass-track">
+        <span>SW</span><span class="compass-sep">—</span><span>W</span><span class="compass-sep">—</span><span>NW</span>
+      </div>
+    </div>
+
+    <!-- Top-Center: Mission Banner & Objective -->
+    <div id="hud-mission-box" class="mission-box">
+      <div class="mission-header">
+        <span id="mission-title">FREE ROAM</span>
+        <div class="mission-actions">
+          <button id="btn-m1" class="mission-chip" data-mission="rent">1. Rent</button>
+          <button id="btn-m2" class="mission-chip" data-mission="seaplane">2. Seaplane</button>
+          <button id="btn-m3" class="mission-chip" data-mission="heist">3. Bank Heist</button>
+          <button id="btn-m4" class="mission-chip" data-mission="raceway">4. Raceway</button>
+          <button id="btn-m-cancel" class="mission-chip danger hidden">Abort</button>
+        </div>
+        <button id="mission-collapse-btn" class="mission-collapse-btn" type="button" aria-expanded="true" aria-label="Toggle Mission Banner" title="Collapse / Expand Mission Banner" onclick="var b=document.getElementById('hud-mission-box');var c=b.classList.toggle('collapsed');this.setAttribute('aria-expanded',String(!c));this.textContent=c?'▾':'▴';">▴</button>
+      </div>
+      <div id="mission-objective">Explore Leonida or pick a mission above. Press F near any car or seaplane to enter.</div>
+      <div class="mission-tension-row">
+        <span id="mission-timer" class="mission-timer hidden" aria-live="off">00:00</span>
+        <span id="mission-challenge" class="mission-challenge hidden">★ BONUS</span>
+      </div>
+    </div>
+
+    <!-- Top-Mid: Boss Health Bar (visible during boss encounters) -->
+    <div id="boss-bar-wrap" class="boss-bar-wrap hidden" aria-live="polite">
+      <div class="boss-bar-header">
+        <span class="boss-skull" aria-hidden="true">☠</span>
+        <span id="boss-name" class="boss-name">BOSS</span>
+        <span id="boss-hp-text" class="boss-hp-text">100%</span>
+      </div>
+      <div id="boss-hp-bg" class="boss-hp-bg">
+        <div id="boss-hp-fill" class="boss-hp-fill"></div>
+      </div>
+    </div>
+
+    <!-- Center Toast / Banner (Wasted, Busted, Mission Passed) -->
+    <div id="center-banner" class="center-banner hidden">
+      <div id="banner-title" class="banner-title">MISSION PASSED</div>
+      <div id="banner-sub" class="banner-sub">+$3,500</div>
+      <button id="banner-btn" class="banner-btn hidden">Respawn</button>
+    </div>
+
+    <!-- Bottom-Center: GTA-Style Dialogue Subtitles -->
+    <div id="subtitle-bar" class="subtitle-bar hidden"></div>
+    <div id="map-toast" class="map-toast hidden" aria-live="polite"></div>
+
+    <!-- Bottom-Right: Vehicle Speedometer / Prompt -->
+    <div id="hud-bottom-right" class="hud-panel">
+      <div id="interact-prompt" class="interact-prompt hidden">Press <strong>F</strong> to enter vehicle</div>
+      <div id="vehicle-hud" class="vehicle-hud hidden">
+        <div class="speed-readout"><span id="speed-val">0</span> <small id="speed-unit">MPH</small></div>
+        <div id="vehicle-name" class="vehicle-name">Cruiser</div>
+        <div class="bar-row">
+          <span class="bar-label">VEH</span>
+          <div class="bar-track"><div id="veh-hp-fill" class="bar-fill veh-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weapon Wheel Overlay -->
+    <div id="weapon-wheel-overlay" class="wheel-overlay hidden">
+      <div id="wheel-container" class="wheel-container">
+        <div class="wheel-center">
+          <span id="wheel-selected-sprite" class="wheel-center-sprite"></span>
+          <div id="wheel-selected-name">9mm Pistol</div>
+          <div id="wheel-selected-desc">Reliable sidearm</div>
+        </div>
+        <div id="wheel-slots"></div>
+      </div>
+    </div>
+
+    <!-- Ammu-Nation Gun Shop Overlay -->
+    <div id="gun-shop-overlay" class="gun-shop-overlay hidden" role="dialog" aria-modal="true" aria-label="Ammu-Nation Gun Shop">
+      <div class="gun-shop-modal">
+        <div class="gun-shop-header">
+          <div class="gun-shop-brand">
+            <div class="gun-shop-emblem" aria-hidden="true">★</div>
+            <div class="gun-shop-titles">
+              <h2 class="gun-shop-title">AMMU-NATION • LEONIDA ARSENAL</h2>
+              <div class="gun-shop-subtitle">PROTECTING YOUR RIGHTS SINCE 1963 • FIREARMS, ORDNANCE &amp; AMMO</div>
+            </div>
+          </div>
+          <div class="gun-shop-header-actions">
+            <div class="shop-cash-wrap">
+              <span class="shop-cash-label">CASH</span>
+              <span id="shop-cash-display" class="shop-cash-value">$2,500</span>
+            </div>
+            <button id="btn-shop-test-cash" class="shop-test-cash-btn" title="Add $25,000 Sandbox Cash">+ $25K TEST CASH</button>
+            <button id="btn-close-gun-shop" class="shop-close-btn" title="Close Ammu-Nation (Esc / B)">✕ CLOSE</button>
+          </div>
+        </div>
+
+        <div id="gun-shop-tabs" class="gun-shop-tabs" role="tablist" aria-label="Weapon Categories">
+          <button class="shop-tab active" role="tab" aria-selected="true" data-category="all">ALL</button>
+          <button class="shop-tab" role="tab" aria-selected="false" data-category="pistols">PISTOLS</button>
+          <button class="shop-tab" role="tab" aria-selected="false" data-category="smgs">SMGs</button>
+          <button class="shop-tab" role="tab" aria-selected="false" data-category="shotguns">SHOTGUNS</button>
+          <button class="shop-tab" role="tab" aria-selected="false" data-category="rifles">RIFLES</button>
+          <button class="shop-tab" role="tab" aria-selected="false" data-category="snipers">SNIPERS</button>
+          <button class="shop-tab" role="tab" aria-selected="false" data-category="heavy">HEAVY / RPGs</button>
+        </div>
+
+        <div id="gun-shop-grid" class="gun-shop-grid"></div>
+
+        <div class="gun-shop-footer">
+          <div id="shop-status-msg" class="shop-status-msg">Click 🔊 TEST on any weapon to audition its gunshot audio. Press B or Esc to return to Leonida.</div>
+          <div id="shop-owned-count" class="shop-owned-count">0 / 0 OWNED</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- State of Leonida V16 Interactive Full-Screen Map Overlay -->
+    <div id="full-map-overlay" class="full-map-overlay hidden" role="dialog" aria-modal="true" aria-label="State of Leonida Interactive Map">
+      <div class="full-map-modal">
+        <div class="full-map-header">
+          <div class="full-map-brand">
+            <div class="full-map-emblem" aria-hidden="true">🗺</div>
+            <div class="full-map-titles">
+              <h2 class="full-map-title">STATE OF LEONIDA • V16 ATLAS</h2>
+              <div class="full-map-subtitle">CLICK ANY WAYPOINT PIN OR DRY LAND TO FAST TRAVEL</div>
+            </div>
+          </div>
+          <div class="full-map-header-actions">
+            <span id="full-map-player-loc" class="full-map-player-loc">VICE CITY</span>
+            <button id="btn-close-full-map" class="full-map-close-btn" title="Close Map (M / Esc)">✕ CLOSE [M]</button>
+          </div>
+        </div>
+        <div class="full-map-body">
+          <div class="full-map-canvas-wrap">
+            <canvas id="full-map-canvas"></canvas>
+            <div id="full-map-status" class="full-map-status">Click a waypoint pin or dry land to fast travel</div>
+          </div>
+          <aside class="full-map-sidebar" aria-label="Fast Travel Waypoints">
+            <div class="full-map-sidebar-head">
+              <span class="full-map-sidebar-title">FAST TRAVEL</span>
+              <span id="full-map-pin-count" class="full-map-pin-count">0 PINS</span>
+            </div>
+            <div id="full-map-waypoints" class="full-map-waypoints"></div>
+            <div class="full-map-legend" aria-label="Map Legend">
+              <div class="full-map-legend-item"><span class="legend-swatch swatch-interior"></span>Sky-Blue: Enterable Interiors</div>
+              <div class="full-map-legend-item"><span class="legend-swatch swatch-highway"></span>Gold: Interstate &amp; Scenic Highways</div>
+              <div class="full-map-legend-item"><span class="legend-swatch swatch-pin"></span>Pins: Fast Travel Waypoints</div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- GTA VI Story Campaign Log Modal -->
+    <div id="story-modal" class="story-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="GTA VI Story Campaign Log">
+      <div class="story-modal-card">
+        <div class="story-modal-header">
+          <div class="story-modal-brand">
+            <div class="story-modal-emblem" aria-hidden="true">VI</div>
+            <div class="story-modal-titles">
+              <h2 class="story-modal-title">GTA VI — STATE OF LEONIDA STORY CAMPAIGN</h2>
+              <div id="story-progress-text" class="story-progress-text">0 / 18 MISSIONS COMPLETED</div>
+            </div>
+          </div>
+          <button id="story-modal-close" class="story-close-btn" title="Close Story Campaign Log (Esc)">✕ CLOSE</button>
+        </div>
+        <div class="story-tabs" role="tablist" aria-label="Campaign Sections">
+          <button id="story-tab-main" class="story-tab active" role="tab" aria-selected="true">MAIN STORY (18 / 91)</button>
+          <button id="story-tab-side" class="story-tab" role="tab" aria-selected="false">SIDE &amp; STRANGERS (22)</button>
+        </div>
+        <div id="story-list" class="story-list"></div>
+      </div>
+    </div>
+
+    <!-- Moral Choice Modal -->
+    <div id="choice-modal" class="choice-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Moral Choice">
+      <div class="choice-modal-card">
+        <div class="choice-modal-eyebrow">LEONIDA STORY • MORAL CHOICE</div>
+        <h2 id="choice-title" class="choice-title">DECISION POINT</h2>
+        <p id="choice-desc" class="choice-desc">Your decision shapes Jason &amp; Lucia's Criminal Profile and payout.</p>
+        <div class="choice-actions">
+          <button id="choice-opt-a" class="choice-btn choice-btn-a">OPTION A</button>
+          <button id="choice-opt-b" class="choice-btn choice-btn-b">OPTION B</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Help / Controls Modal -->
+    <div id="help-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>LEONIDA ISO — Controls &amp; Guide</h2>
+          <button id="btn-close-help" class="hud-btn">✕</button>
+        </div>
+        <div class="modal-grid">
+          <div>
+            <h3>On Foot &amp; Combat</h3>
+            <ul>
+              <li><strong>WASD / Arrows</strong> — Move (or Virtual Joystick on Mobile)</li>
+              <li><strong>Mouse + Left Click</strong> — Aim, Shoot &amp; <strong>Fists</strong> 3-Hit Melee Combo</li>
+              <li><strong>C</strong> — Take Cover (cars, walls, buildings; hold Click to peek &amp; fire)</li>
+              <li><strong>R</strong> — Reload Weapon</li>
+              <li><strong>Shift</strong> — Shootdodge Slow-Mo Dive / Dodge Roll</li>
+              <li><strong>X / Z</strong> — Trigger / Cycle Loco Move (Tornado, Golden Gun, El Toro)</li>
+              <li><strong>Q / Tab</strong> — Owned Weapon Wheel (Slow-Mo)</li>
+              <li><strong>B</strong> — Open Ammu-Nation Gun Shop Anytime</li>
+              <li><strong>1 – 9 / Scroll</strong> — Quick Switch Owned Weapons</li>
+              <li><strong>F</strong> — Enter / Exit Vehicle (High-Speed Bail-Out Bomb!)</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Driving, Flight &amp; Police</h3>
+            <ul>
+              <li><strong>W / S &amp; A / D</strong> — Throttle, Brake &amp; Steer</li>
+              <li><strong>Space</strong> — Handbrake Drift / Seaplane Boost</li>
+              <li><strong>E</strong> — Interact with Walkable Shop &amp; Mall Counters, Pay 'n' Spray, Diner/Clinic &amp; Seaplane Drop (or tap prompt)</li>
+              <li><strong>1-Star Arrest / 6-Star Police</strong> — Cops arrest on foot at 1★; 6★ triggers relentless SWAT pursuit</li>
+              <li><strong>M</strong> — State of Leonida Interactive Map &amp; Fast Travel (or tap Minimap)</li>
+              <li><strong>K</strong> — Cycle Radio Station (Vice FM, Sol Tropical, Sunset Lo-Fi, Off)</li>
+              <li><strong>T</strong> — Skip Time of Day</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <p><strong>State of Leonida (7 Regions):</strong> Vice City (metro core &amp; Galleria Mall), Vice Beach (east coast boardwalk &amp; Art Deco strip), Leonida Keys (southern tropical islands), Grassrivers (central wetlands &amp; airboat channels), Port Gellhorn (west coast docks &amp; motels), Ambrosia (industrial sugar belt &amp; raceway), and Mount Kalaga (northern alpine highlands &amp; lookout peak).</p>
+          <button id="btn-resume-help" class="primary-btn">Play</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Touch / On-Screen Controls (Mobile & Tablet) -->
+    <div id="touch-controls" class="touch-controls">
+      <div id="touch-joystick" class="joystick-base">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+      <div class="touch-actions">
+        <button class="t-btn accent" id="touch-fire">FIRE</button>
+        <button class="t-btn" id="touch-cover">COVER</button>
+        <button class="t-btn" id="touch-reload">RLD</button>
+        <button class="t-btn interact-btn hidden" id="touch-interact">USE</button>
+        <button class="t-btn" id="touch-enter">CAR</button>
+        <button class="t-btn" id="touch-drift">DRIFT</button>
+        <button class="t-btn" id="touch-dodge">DODGE</button>
+        <button class="t-btn loco-btn" id="touch-loco">LOCO</button>
+        <button class="t-btn" id="touch-wheel">GUNS</button>
+      </div>
+    </div>
+
+
+    <!-- Startup / Title Screen Overlay -->
+    <div id="startup-overlay" class="startup-overlay" role="dialog" aria-modal="true" aria-label="Leonida ISO Startup Screen">
+      <div class="startup-card">
+        <div class="startup-badge">STATE OF LEONIDA • 2.5D ISOMETRIC</div>
+        <h1 class="startup-title">LEONIDA <span>ISO</span></h1>
+        <p class="startup-sub">Open-World Action Sandbox • Vice City, Grassrivers, Mount Kalaga &amp; The Keys</p>
+
+        <div class="startup-actions">
+          <button id="btn-startup-new" class="startup-btn primary" type="button">
+            <span class="startup-btn-kicker">FRESH START</span>
+            <span class="startup-btn-label">NEW GAME</span>
+            <span class="startup-btn-desc">Start a new session in Downtown Vice City</span>
+          </button>
+
+          <button id="btn-startup-continue" class="startup-btn continue" type="button">
+            <span class="startup-btn-kicker">RESUME SAVE</span>
+            <span class="startup-btn-label">CONTINUE GAME</span>
+            <span id="startup-continue-meta" class="startup-btn-desc">Checking saved progress…</span>
+          </button>
+
+          <button id="btn-startup-studio" class="startup-btn studio" type="button">
+            <span class="startup-btn-kicker">INSPECTOR</span>
+            <span class="startup-btn-label">ANIMATIONS • RENDERING • MAPS</span>
+            <span class="startup-btn-desc">Inspect &amp; tune animations, lighting, water, and map zones separately</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Section Inspector Studio Panel (Animations | Rendering | Maps) -->
+    <aside id="studio-panel" class="studio-panel hidden" aria-label="Inspector Studio">
+      <div class="studio-header">
+        <div class="studio-title-wrap">
+          <span class="studio-eyebrow">LEONIDA STUDIO</span>
+          <strong class="studio-title">INSPECTOR</strong>
+        </div>
+        <div class="studio-head-actions">
+          <button id="studio-title-btn" class="studio-mini-btn" type="button" title="Back to Title Screen">TITLE</button>
+          <button id="studio-close-btn" class="studio-mini-btn close" type="button" title="Close Studio Panel">✕</button>
+        </div>
+      </div>
+
+      <div class="studio-tabs" role="tablist">
+        <button class="studio-tab active" data-tab="animations" role="tab" aria-selected="true">ANIMATIONS</button>
+        <button class="studio-tab" data-tab="rendering" role="tab" aria-selected="false">RENDERING</button>
+        <button class="studio-tab" data-tab="maps" role="tab" aria-selected="false">MAPS</button>
+      </div>
+
+      <!-- Tab 1: Animations -->
+      <div id="studio-tab-animations" class="studio-section active">
+        <div class="studio-row">
+          <span class="studio-label">SUBJECT</span>
+          <div class="studio-seg">
+            <button class="studio-seg-btn active" data-anim-subject="npc">NPC / PLAYER</button>
+            <button class="studio-seg-btn" data-anim-subject="vehicle">VEHICLE</button>
+            <button class="studio-seg-btn" data-anim-subject="off">LIVE WORLD</button>
+          </div>
+        </div>
+
+        <div id="studio-npc-controls" class="studio-subblock">
+          <span class="studio-label">CHARACTER ARCHETYPE</span>
+          <div class="studio-chip-grid" id="studio-npc-archetypes">
+            <button class="studio-chip active" data-npc-arch="jason">Jason</button>
+            <button class="studio-chip" data-npc-arch="lucia">Lucia</button>
+            <button class="studio-chip" data-npc-arch="civilian">Civilian</button>
+            <button class="studio-chip" data-npc-arch="police">Police</button>
+            <button class="studio-chip" data-npc-arch="swat">SWAT</button>
+          </div>
+          <span class="studio-label">CHARACTER STATE</span>
+          <div class="studio-chip-grid" id="studio-npc-states">
+            <button class="studio-chip active" data-npc-state="idle">Idle</button>
+            <button class="studio-chip" data-npc-state="walk">Walk</button>
+            <button class="studio-chip" data-npc-state="run">Sprint</button>
+            <button class="studio-chip" data-npc-state="aim">Aim</button>
+            <button class="studio-chip" data-npc-state="shoot">Fire</button>
+            <button class="studio-chip" data-npc-state="dodge">Dodge Roll</button>
+            <button class="studio-chip" data-npc-state="shootdodge">Shootdodge</button>
+            <button class="studio-chip" data-npc-state="swim">Swim</button>
+            <button class="studio-chip" data-npc-state="phone">Phone</button>
+            <button class="studio-chip" data-npc-state="wave">Wave</button>
+            <button class="studio-chip" data-npc-state="cover">Cover</button>
+          </div>
+        </div>
+
+        <div id="studio-veh-controls" class="studio-subblock hidden">
+          <span class="studio-label">VEHICLE MODEL</span>
+          <div class="studio-chip-grid" id="studio-veh-types">
+            <button class="studio-chip active" data-veh-type="pickup">Pickup</button>
+            <button class="studio-chip" data-veh-type="sedan">Sedan</button>
+            <button class="studio-chip" data-veh-type="police">Police</button>
+            <button class="studio-chip" data-veh-type="supercar">Supercar</button>
+            <button class="studio-chip" data-veh-type="ferrari">Ferrari</button>
+            <button class="studio-chip" data-veh-type="lamborghini">Lambo</button>
+            <button class="studio-chip" data-veh-type="porsche">Porsche</button>
+            <button class="studio-chip" data-veh-type="fortuner">SUV</button>
+            <button class="studio-chip" data-veh-type="coupe">Coupe</button>
+            <button class="studio-chip" data-veh-type="van">Van</button>
+            <button class="studio-chip" data-veh-type="bus">Bus</button>
+          </div>
+          <span class="studio-label">PAINT FINISH</span>
+          <div class="studio-chip-grid" id="studio-veh-paints">
+            <button class="studio-chip active" data-veh-paint="">Factory</button>
+            <button class="studio-chip" data-veh-paint="#9e2a2b">Crimson</button>
+            <button class="studio-chip" data-veh-paint="#4f5d42">Olive</button>
+            <button class="studio-chip" data-veh-paint="#273c57">Navy</button>
+            <button class="studio-chip" data-veh-paint="#d6d3cb">Pearl</button>
+            <button class="studio-chip" data-veh-paint="#4b5563">Gunmetal</button>
+            <button class="studio-chip" data-veh-paint="#9c7a49">Ochre</button>
+            <button class="studio-chip" data-veh-paint="#1e242b">Stealth</button>
+          </div>
+          <span class="studio-label">INSPECT ZOOM</span>
+          <div class="studio-seg" id="studio-veh-zooms">
+            <button class="studio-seg-btn" data-veh-zoom="1.50">1.5×</button>
+            <button class="studio-seg-btn active" data-veh-zoom="1.95">2.0×</button>
+            <button class="studio-seg-btn" data-veh-zoom="2.55">2.6×</button>
+          </div>
+          <span class="studio-label">VEHICLE MOTION</span>
+          <div class="studio-chip-grid" id="studio-veh-states">
+            <button class="studio-chip" data-veh-state="idle">Idle</button>
+            <button class="studio-chip active" data-veh-state="cruise">Cruise</button>
+            <button class="studio-chip" data-veh-state="accel">Hard Accel</button>
+            <button class="studio-chip" data-veh-state="brake">Hard Brake</button>
+            <button class="studio-chip" data-veh-state="steer_left">Steer Left</button>
+            <button class="studio-chip" data-veh-state="steer_right">Steer Right</button>
+          </div>
+        </div>
+
+        <div class="studio-row">
+          <span class="studio-label">PLAYBACK SPEED <strong id="studio-speed-val">1.0×</strong></span>
+          <input id="studio-anim-speed" type="range" min="0.25" max="2.0" step="0.25" value="1.0" />
+        </div>
+
+        <div class="studio-btn-row">
+          <button id="studio-anim-pause" class="studio-action-btn" type="button">PAUSE</button>
+          <button id="studio-anim-turntable" class="studio-action-btn active" type="button">TURNTABLE: ON</button>
+        </div>
+        <div class="studio-btn-row">
+          <button id="studio-skeleton-toggle" class="studio-action-btn" type="button">SKELETON RIG: OFF</button>
+          <button id="studio-veh-lights-toggle" class="studio-action-btn active" type="button">HEADLIGHTS: ON</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Rendering -->
+      <div id="studio-tab-rendering" class="studio-section hidden">
+        <div class="studio-subblock">
+          <span class="studio-label">ART STYLE PRESET</span>
+          <div class="studio-chip-grid" id="studio-art-styles">
+            <button class="studio-chip active" data-art-style="atmospheric">Atmospheric</button>
+            <button class="studio-chip" data-art-style="dusk">Cinematic Dusk</button>
+            <button class="studio-chip" data-art-style="overcast">Overcast</button>
+            <button class="studio-chip" data-art-style="cel">Classic Cel</button>
+          </div>
+        </div>
+
+        <div class="studio-subblock">
+          <span class="studio-label">TIME OF DAY <strong id="studio-time-val">13:30</strong></span>
+          <input id="studio-time-slider" type="range" min="0" max="1439" step="5" value="810" />
+          <div class="studio-chip-grid">
+            <button class="studio-chip" data-time-preset="375">Dawn</button>
+            <button class="studio-chip" data-time-preset="810">Noon</button>
+            <button class="studio-chip" data-time-preset="1125">Sunset</button>
+            <button class="studio-chip" data-time-preset="1290">Night</button>
+          </div>
+        </div>
+
+        <div class="studio-subblock">
+          <span class="studio-label">WEATHER</span>
+          <div class="studio-seg">
+            <button class="studio-seg-btn active" data-weather="clear">CLEAR</button>
+            <button class="studio-seg-btn" data-weather="rain">RAIN</button>
+            <button class="studio-seg-btn" data-weather="hurricane">STORM</button>
+          </div>
+        </div>
+
+        <div class="studio-row">
+          <span class="studio-label">CAR LIGHTS INTENSITY <strong id="studio-lights-val">1.0×</strong></span>
+          <input id="studio-lights-slider" type="range" min="0" max="1.5" step="0.1" value="1.0" />
+        </div>
+
+        <div class="studio-row">
+          <span class="studio-label">RIVER / WATER FLOW <strong id="studio-water-val">1.0×</strong></span>
+          <input id="studio-water-slider" type="range" min="0" max="2.5" step="0.1" value="1.0" />
+        </div>
+
+        <div class="studio-row">
+          <span class="studio-label">TALL GRASS / FOLIAGE <strong id="studio-foliage-val">1.25×</strong></span>
+          <input id="studio-foliage-slider" type="range" min="0.25" max="2.0" step="0.05" value="1.25" />
+        </div>
+
+        <div class="studio-btn-row">
+          <button id="studio-autoaim-toggle" class="studio-action-btn active" type="button">AUTO-AIM: ON</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Maps -->
+      <div id="studio-tab-maps" class="studio-section hidden">
+        <span class="studio-label">TELEPORT TO REGION / TEST SITE</span>
+        <div class="studio-map-list" id="studio-map-list">
+          <button class="studio-map-btn" data-x="4460" data-y="4220" data-name="Downtown Vice City">Downtown Vice City</button>
+          <button class="studio-map-btn" data-x="3280" data-y="1255" data-name="Kalaga Alpine Lake &amp; Bridge">Kalaga Lake &amp; Bridge</button>
+          <button class="studio-map-btn" data-x="3625" data-y="1695" data-name="Kalaga River">Kalaga River</button>
+          <button class="studio-map-btn" data-x="1895" data-y="2020" data-name="Gellhorn River &amp; Bridge">Gellhorn River &amp; Bridge</button>
+          <button class="studio-map-btn" data-x="3060" data-y="4740" data-name="Grassrivers Canals">Grassrivers Canals</button>
+          <button class="studio-map-btn" data-x="5160" data-y="3685" data-name="Venetian Causeway">Venetian Causeway</button>
+          <button class="studio-map-btn" data-x="5600" data-y="4100" data-name="Vice Beach">Vice Beach</button>
+          <button class="studio-map-btn" data-x="1850" data-y="2550" data-name="Port Gellhorn">Port Gellhorn</button>
+          <button class="studio-map-btn" data-x="1920" data-y="7040" data-name="Key Lento">Key Lento</button>
+        </div>
+        <span class="studio-label">CAMERA ZOOM</span>
+        <div class="studio-chip-grid" id="studio-zoom-presets">
+          <button class="studio-chip" data-zoom="0.80">0.8×</button>
+          <button class="studio-chip active" data-zoom="1.00">1.0×</button>
+          <button class="studio-chip" data-zoom="1.40">1.4×</button>
+          <button class="studio-chip" data-zoom="1.85">1.85×</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Portrait Mobile Landscape Prompt -->
+    <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-modal="true" aria-label="Rotate device to landscape">
+      <div class="rotate-card">
+        <div class="rotate-icon" aria-hidden="true">📱↻</div>
+        <h2>Rotate to Landscape</h2>
+        <p>Rotate to Landscape for the best Leonida experience</p>
+        <button id="btn-rotate-dismiss" class="primary-btn" onclick="document.getElementById('rotate-overlay').classList.add('dismissed')">Play Anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Script Load Order -->
+  <script src="js/core/config.js"></script>
+  <script src="js/core/assets.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/world/world.js"></script>
+  <script src="js/entities/entities.js"></script>
+  <script src="js/systems/traffic.js"></script>
+  <script src="js/systems/combat.js"></script>
+  <script src="js/systems/missions.js"></script>
+  <script src="js/render/renderer.js"></script>
+  <script src="js/core/main.js"></script>
+</body>
+</html>
